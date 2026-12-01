@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>UEB</title>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+       :root {
+            color-scheme: dark;
+        }
+
+        html, body {
+            overscroll-behavior: none;
+        }
+
+        body {
+            margin: 0;
+            background: black;
+            color: white;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        h1 {
+            padding: 0 30px;
+        }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            padding: 0 8px 24px;
+        }
+
+        .collumn {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            text-align: center;
+        }
+
+        button {
+            border: none;
+            border-radius: 6px;
+            padding: 10px 0;
+            margin: 0;
+            background-color: #121212;
+            color: inherit;
+            font: inherit;
+            font-size: 12pt;
+            cursor: pointer;
+        }
+
+        button[data-done="true"] {
+            background-color: oklch(75% 0.13 var(--hue));
+            color: black;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.4rem; padding: 0 12px; }
+            h2 { font-size: 0.9rem; }
+            button { font-size: 14px; padding: 8px 0; }
+            .label { display: none; }
+        }
+        </style>
+    </head>
+    <body>
+
+        <h1>Übungsserien Progress</h1>
+        <div id="grid"></div>
+        <script>
+            let state = {};
+            const grid = document.getElementById("grid");
+
+            async function load() {
+                const res = await fetch("/api/state");
+                state = await res.json();
+                console.log(state);
+                render();
+            }
+
+            function render() {
+                grid.innerHTML = "";
+                const faecher = Object.entries(state.series);
+                faecher.forEach(([fach, serien], index) => {
+                    const div = document.createElement("div");
+                    const heading = document.createElement("h2");
+                    heading.textContent = fach;
+                    div.appendChild(heading)
+                    div.className = "collumn";
+                    div.style.setProperty("--hue", (360 / 5) * index + 120);
+                    serien.forEach((done, i) => {
+                        const button = document.createElement("button");
+                        button.textContent = `Serie ${i + 1}`;
+                        button.dataset.done = done;
+                        button.addEventListener("click", () => {
+                            state.series[fach][i] = !state.series[fach][i];
+                            render();
+                            save(); 
+                        });
+                        div.appendChild(button);  
+                    });
+                    grid.appendChild(div);
+                });
+            }
+
+            async function save() {
+                const res = await fetch("/api/state", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(state),
+                });
+                if (!res.ok) console.error("save failed");
+            }
+
+            load();
+        </script>
+    </body>
+</html>
