@@ -9,20 +9,22 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
+      packages = forAllSystems (pkgs: {
+        default = pkgs.callPackage ./package.nix { };
+      });
+
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           packages = [
-            pkgs.nodejs   # node + npm (current LTS)
-            pkgs.curl     # for testing the API
-            pkgs.jq       # pretty-print JSON responses
+            pkgs.nodejs
+            pkgs.curl
+            pkgs.jq
           ];
 
-          # dev defaults; override in your shell if needed
           shellHook = ''
             zsh
             export PORT=8080
             export DATA_FILE="$PWD/status.json"
-            export STATUS_PASSWORD=dev
             echo "node $(node --version) | PORT=$PORT DATA_FILE=$DATA_FILE"
           '';
         };
